@@ -960,7 +960,7 @@ function ContentTab() {
 
   const handleSave = async () => {
     setSaving(true);
-    const inputs = document.querySelectorAll<HTMLInputElement>("#content-fields input[data-k]");
+    const inputs = document.querySelectorAll<HTMLInputElement>("#content-fields input[data-k], #content-fields textarea[data-k]");
     try {
       await Promise.all(Array.from(inputs).map((inp) => api("/admin/settings", { method: "POST", body: { key: inp.dataset.k, value: inp.value, group: "contact", isSecret: false } })));
       showToast("Saved. The site now shows the new values.", "ok");
@@ -969,32 +969,75 @@ function ContentTab() {
     finally { setSaving(false); }
   };
 
+  const localeFields = CONTENT_FIELDS.filter((f) => f.locales);
+  const singleFields = CONTENT_FIELDS.filter((f) => !f.locales);
+
   return (
-    <div className="ag-card ag-card--content">
-      <div className="ag-card-header">
-        <div className="ag-card-header-title">Contact &amp; page content</div>
-        <p className="ag-card-header-sub">These values are shown on the "Connect With Us" page. Locale-specific fields update when visitors switch language.</p>
-      </div>
-      <div className="ag-card-body">
-        <div id="content-fields">
-          {CONTENT_FIELDS.map((f) => (
-            <div key={f.key} className="ag-field-group">
-              <div className="ag-field-label">{f.label}</div>
-              {!f.locales ? (
-                <div className="ag-field-row"><label className="ag-field-label-block"><span>{f.label}</span><input data-k={f.key} value={settings[f.key] || ""} placeholder={f.placeholder} /></label></div>
-              ) : (
-                <div className="ag-field-row ag-field-row--locales">{LOCALES.map((lc) => {
-                  const k = `${f.key}_${lc.code}`;
-                  return <label key={k} className="ag-field-label-block"><span>{lc.code.toUpperCase()} · {lc.label}</span><input data-k={k} value={settings[k] || ""} placeholder={f.placeholder} dir={lc.code === "fa" || lc.code === "ar" ? "rtl" : undefined} /></label>;
-                })}</div>
-              )}
-            </div>
-          ))}
+    <div className="ag-page" id="content-fields">
+      <div className="ag-stat-row three">
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon"><Icon name="edit" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Editable fields</div><div className="ag-mini-stat-value">{CONTENT_FIELDS.length}</div><div className="ag-mini-stat-meta">Contact & page copy</div></div>
+        </div>
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon blue"><Icon name="globe" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Languages</div><div className="ag-mini-stat-value">{LOCALES.length}</div><div className="ag-mini-stat-meta">EN · DE · FA · AR</div></div>
+        </div>
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon green"><Icon name="check" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Status</div><div className="ag-mini-stat-value" style={{ fontSize: 18 }}>{saved ? "Saved" : "Ready"}</div><div className="ag-mini-stat-meta">{saved ? "Changes are live" : "Edit and save to publish"}</div></div>
         </div>
       </div>
-      <div className="ag-card-actions">
-        <button className="ag-btn ag-btn--primary" id="save-content" onClick={handleSave} disabled={saving} style={{ marginTop: 12 }}>{saving ? "Saving…" : saved ? "Saved!" : "Save changes"}</button>
-        {saved && <p style={{ marginTop: 8, fontSize: 13, color: "var(--success-2)" }} >Changes saved successfully</p>}
+
+      <div className="ag-card">
+        <div className="ag-card-head">
+          <div><h3 className="ag-card-title">Contact details</h3><p className="ag-card-sub">Global values shown across the website.</p></div>
+          <span className="ag-pill info"><Icon name="layers" size={11} />Global</span>
+        </div>
+        <div className="ag-card-body">
+          <div className="ag-form-grid">
+            {singleFields.map((f) => (
+              <label key={f.key} className="ag-field">
+                <span>{f.label}</span>
+                <input data-k={f.key} defaultValue={settings[f.key] || ""} placeholder={f.placeholder} />
+              </label>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {localeFields.map((f) => (
+        <div key={f.key} className="ag-card">
+          <div className="ag-card-head">
+            <div><h3 className="ag-card-title">{f.label}</h3><p className="ag-card-sub">Localized value per language. Visitors see the version matching their locale.</p></div>
+            <span className="ag-pill muted"><Icon name="globe" size={11} />{LOCALES.length} locales</span>
+          </div>
+          <div className="ag-card-body">
+            <div className="ag-form-grid four">
+              {LOCALES.map((lc) => {
+                const k = `${f.key}_${lc.code}`;
+                return (
+                  <label key={k} className="ag-field">
+                    <span>{lc.code.toUpperCase()} · {lc.label}</span>
+                    <input data-k={k} defaultValue={settings[k] || ""} placeholder={f.placeholder} dir={lc.code === "fa" || lc.code === "ar" ? "rtl" : undefined} />
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ))}
+
+      <div className="ag-card">
+        <div className="ag-card-body" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
+          <div>
+            <div className="ag-section-title">Publish changes</div>
+            <p className="ag-section-desc">Saves all fields above and updates the live site immediately.</p>
+          </div>
+          <button className="ag-btn is-primary" id="save-content" onClick={handleSave} disabled={saving}>
+            <Icon name="check" size={15} />{saving ? "Saving…" : saved ? "Saved" : "Save changes"}
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -1003,6 +1046,8 @@ function ContentTab() {
 function MessagesTab() {
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<"all" | "unread" | "read">("all");
+  const [q, setQ] = useState("");
   const { showToast } = useToast();
 
   const load = useCallback(async () => {
@@ -1024,32 +1069,87 @@ function MessagesTab() {
     try { await api("/admin/contact-messages?id=" + encodeURIComponent(id), { method: "DELETE" }); load(); showToast("Message deleted.", "ok"); } catch { showToast("Delete failed", "err"); }
   };
 
+  const unread = messages.filter((m) => !m.isRead).length;
+  const filtered = messages.filter((m) => {
+    if (filter === "unread" && m.isRead) return false;
+    if (filter === "read" && !m.isRead) return false;
+    if (q) {
+      const s = q.toLowerCase();
+      if (!(`${m.name} ${m.email} ${m.subject || ""} ${m.message}`).toLowerCase().includes(s)) return false;
+    }
+    return true;
+  });
+
   return (
-    <div className="ag-card ag-card--messages">
-      <div className="ag-card-header">
-        <div className="ag-card-header-title">📥 Contact messages</div>
-        <p className="ag-card-header-sub">Messages sent from the contact form on the website.</p>
+    <div className="ag-page">
+      <div className="ag-stat-row three">
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon blue"><Icon name="message" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Total messages</div><div className="ag-mini-stat-value">{messages.length}</div><div className="ag-mini-stat-meta">All contact submissions</div></div>
+        </div>
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon amber"><Icon name="zap" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Unread</div><div className="ag-mini-stat-value">{unread}</div><div className="ag-mini-stat-meta">Need your attention</div></div>
+        </div>
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon green"><Icon name="check" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Read</div><div className="ag-mini-stat-value">{messages.length - unread}</div><div className="ag-mini-stat-meta">Handled</div></div>
+        </div>
       </div>
-      <div className="ag-card-body">
-        {loading ? <p>Loading…</p> : messages.length === 0 ? <p className="ag-empty-state">No messages yet.</p> : (
-          <div id="msg-list" className="ag-msg-list">
-            {messages.map((m) => (
-              <div key={m.id} className={`ag-msg-item${m.isRead ? "" : " ag-msg-item--unread"}`} data-id={m.id}>
-                <div className="ag-msg-topline">
-                  <span className="ag-msg-name">{m.name}</span> &nbsp; <a className="ag-msg-mail" href={`mailto:${m.email}`}>{m.email}</a>{!m.isRead && <span className="ag-msg-badge">UNREAD</span>}
-                  <span className="ag-msg-date">{new Date(m.createdAt).toLocaleString()}</span>
-                </div>
-                {m.subject && <div className="ag-msg-subject">{m.subject}</div>}
-                <div className="ag-msg-body">{m.message}</div>
-                <div className="ag-msg-actions">
-                  {!m.isRead && <button className="ag-btn ag-btn--ghost ag-btn--sm" onClick={() => markRead(m.id)}>Mark as read</button>}
-                  <button className="ag-btn ag-btn--danger ag-btn--sm" onClick={() => del(m.id)}>Delete</button>
-                </div>
-              </div>
-            ))}
+
+      <div className="ag-card">
+        <div className="ag-card-head">
+          <div><h3 className="ag-card-title">Inbox</h3><p className="ag-card-sub">Messages sent from the website contact form.</p></div>
+          <div className="ag-card-actions">
+            <label className="ag-search"><Icon name="search" size={14} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search messages…" /></label>
+            <button type="button" className="ag-btn is-icon" title="Refresh" onClick={load} disabled={loading}><Icon name="refresh" size={15} className={loading ? "ag-spin" : undefined} /></button>
           </div>
-        )}
+        </div>
+        <div className="ag-card-body" style={{ paddingBottom: 12 }}>
+          <div className="ag-toolbar">
+            <div className="ag-toolbar-left">
+              {(["all","unread","read"] as const).map((f) => (
+                <button key={f} type="button" className={`ag-btn sm ${filter === f ? "is-primary" : "ghost"}`} onClick={() => setFilter(f)} style={filter === f ? { height: 32, padding: "0 12px" } : { height: 32, padding: "0 12px" }}>
+                  {f === "all" ? `All (${messages.length})` : f === "unread" ? `Unread (${unread})` : `Read (${messages.length - unread})`}
+                </button>
+              ))}
+            </div>
+            <div className="ag-toolbar-right"><span className="ag-pill muted">{filtered.length} shown</span></div>
+          </div>
+        </div>
       </div>
+
+      {loading ? (
+        <div className="ag-empty">Loading messages…</div>
+      ) : filtered.length === 0 ? (
+        <div className="ag-empty">{messages.length === 0 ? "No messages yet. New contact-form submissions will appear here." : "No messages match this filter."}</div>
+      ) : (
+        <div className="ag-list">
+          {filtered.map((m) => (
+            <div key={m.id} className={`ag-item-card ${m.isRead ? "" : "unread"}`}>
+              <div className="ag-item-top">
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                    <h4 className="ag-item-title">{m.name}</h4>
+                    {!m.isRead && <span className="ag-badge blue">Unread</span>}
+                  </div>
+                  <div className="ag-item-sub">
+                    <a href={`mailto:${m.email}`}>{m.email}</a>
+                    {m.subject && <><span style={{ color: "var(--line-strong)" }}>·</span><span style={{ color: "var(--text-2)", fontWeight: 600 }}>{m.subject}</span></>}
+                  </div>
+                </div>
+                <div className="ag-item-meta">{new Date(m.createdAt).toLocaleString()}</div>
+              </div>
+              <div className="ag-item-body">{m.message}</div>
+              <div className="ag-item-actions">
+                <a className="ag-btn sm" href={`mailto:${m.email}?subject=${encodeURIComponent("Re: " + (m.subject || "Your message"))}`}><Icon name="send" size={13} />Reply</a>
+                {!m.isRead && <button className="ag-btn sm ghost" onClick={() => markRead(m.id)}><Icon name="check" size={13} />Mark as read</button>}
+                <button className="ag-btn sm danger" onClick={() => del(m.id)}>Delete</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -1060,6 +1160,7 @@ function BookingsTab() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [slotFilter, setSlotFilter] = useState<"all" | "available" | "booked" | "blocked">("all");
   const { showToast } = useToast();
 
   const load = useCallback(async () => {
@@ -1095,76 +1196,141 @@ function BookingsTab() {
     try { await api("/admin/bookings?id=" + encodeURIComponent(id), { method: "DELETE" }); load(); showToast("Slot deleted.", "ok"); } catch { showToast("Failed", "err"); }
   };
 
-  function statusBadge(s: BookingSlot) {
-    if (s.status === "booked") return <span className="ag-badge ag-badge--booked">BOOKED</span>;
-    if (s.status === "blocked") return <span className="ag-badge ag-badge--blocked" style={{ background: "#64748b", color: "#fff", fontSize: 10, fontWeight: 900, borderRadius: "999px", padding: "2px 8px" }}>BLOCKED</span>;
-    return <span className="ag-badge ag-badge--free" style={{ background: "#34d399", color: "#064e3b", fontSize: 10, fontWeight: 900, borderRadius: "999px", padding: "2px 8px" }}>FREE</span>;
-  }
+  const available = slots.filter((s) => s.status === "available").length;
+  const booked = slots.filter((s) => s.status === "booked").length;
+  const blocked = slots.filter((s) => s.status === "blocked").length;
+  const filteredSlots = slots.filter((s) => slotFilter === "all" ? true : s.status === slotFilter);
 
   return (
-    <div className="ag-card ag-card--bookings">
-      <div className="ag-card-header">
-        <div className="ag-card-header-title">📅 Meeting bookings</div>
-        <p className="ag-card-header-sub">Manage booking hours, time slots and confirmed meetings. New available slots are generated automatically from the working-hours config below.</p>
-      </div>
-      <div className="ag-card-body">
-        <h3 className="ag-section-label">Working hours config</h3>
-        <div className="ag-config-grid" id="bk-config">
-          <label className="ag-config-row"><span>Timezone</span><input className="ag-config-input mono" data-k="booking_tz" value={config.booking_tz} placeholder="Asia/Tehran" onChange={(e) => setConfig({...config, booking_tz: e.target.value})} /></label>
-          <label className="ag-config-row"><span>Duration (minutes)</span><input className="ag-config-input mono" data-k="booking_duration_min" type="number" min="15" step="15" value={config.booking_duration_min} onChange={(e) => setConfig({...config, booking_duration_min: e.target.value})} /></label>
-          <label className="ag-config-row"><span>Max days ahead</span><input className="ag-config-input mono" data-k="booking_max_days_ahead" type="number" min="1" max="365" value={config.booking_max_days_ahead} onChange={(e) => setConfig({...config, booking_max_days_ahead: e.target.value})} /></label>
-          <label className="ag-config-row"><span>Working days (0=Sun..6=Sat, comma)</span><input className="ag-config-input mono" data-k="booking_weekdays" value={config.booking_weekdays} placeholder="1,2,3,4,5" onChange={(e) => setConfig({...config, booking_weekdays: e.target.value})} /></label>
-          <label className="ag-config-row"><span>Ranges "HH-HH;HH-HH"</span><input className="ag-config-input mono" data-k="booking_ranges" value={config.booking_ranges} placeholder="9-12;13-17" onChange={(e) => setConfig({...config, booking_ranges: e.target.value})} /></label>
-          <label className="ag-config-row"><span>Owner email (calendar invite)</span><input className="ag-config-input mono" data-k="booking_owner_email" value={config.booking_owner_email} placeholder="hello@amatisberry.ir" onChange={(e) => setConfig({...config, booking_owner_email: e.target.value})} /></label>
+    <div className="ag-page">
+      <div className="ag-stat-row">
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon blue"><Icon name="calendar" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Total slots</div><div className="ag-mini-stat-value">{slots.length}</div><div className="ag-mini-stat-meta">In current window</div></div>
         </div>
-        <button className="ag-btn ag-btn--primary" id="bk-save-config" onClick={saveConfig} disabled={saving} style={{ marginTop: 16 }}>{saving ? "Saving…" : "Save &amp; generate slots"}</button>
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon green"><Icon name="check" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Available</div><div className="ag-mini-stat-value">{available}</div><div className="ag-mini-stat-meta">Open for booking</div></div>
+        </div>
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon amber"><Icon name="book" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Booked</div><div className="ag-mini-stat-value">{booked}</div><div className="ag-mini-stat-meta">Confirmed meetings</div></div>
+        </div>
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon rose"><Icon name="clock" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Blocked</div><div className="ag-mini-stat-value">{blocked}</div><div className="ag-mini-stat-meta">Manually disabled</div></div>
+        </div>
+      </div>
 
-        <div className="ag-divider"></div>
-        <h3 className="ag-section-label">Time slots</h3>
-        <p className="ag-section-sub">Block/unblock or delete individual slots. Booked slots cannot be deleted.</p>
-        <div id="bk-slots" className="ag-slots-list">
-          {slots.length === 0 ? <p className="ag-empty-state">No slots generated yet — save the config to create them.</p> : (
-            <div className="ag-slots-table-wrapper">
-              <table>
-                <thead>
-                  <tr>
-                    <th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Date</th>
-                    <th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Time</th>
-                    <th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Status</th>
-                    <th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Booked by</th>
-                    <th style={{ textAlign: "right", padding: 8, color: "var(--muted)" }}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>{slots.map((s) => (
-                  <tr key={s.id} style={{ borderTop: "1px solid var(--line)" }}>
-                    <td style={{ padding: 8 }}>{s.date}</td>
-                    <td style={{ padding: 8, fontWeight: 800 }}>{s.time}</td>
-                    <td style={{ padding: 8 }}>{statusBadge(s)}</td>
-                    <td style={{ padding: 8, color: "var(--text-2)" }}>{s.bookedName ? `${s.bookedName} · ${s.bookedEmail}` : s.status === "booked" ? <span style={{ color: "var(--muted)" }}>none (unlinked)</span> : "—"}</td>
-                    <td style={{ padding: 8, textAlign: "right", whiteSpace: "nowrap" }}>
-                      {s.status === "booked" ? s.bookedName || s.bookedEmail ? <span style={{ color: "var(--muted)" }}>—</span> : <button className="ag-btn ag-btn--ghost ag-btn--sm" onClick={() => updateSlot(s.id, "available")}>Unblock</button> : s.status === "available" ? <> <button className="ag-btn ag-btn--ghost ag-btn--sm" onClick={() => updateSlot(s.id, "blocked")}>Block</button> <button className="ag-btn ag-btn--danger ag-btn--sm" onClick={() => delSlot(s.id)}>Delete</button> </> : <> <button className="ag-btn ag-btn--ghost ag-btn--sm" onClick={() => updateSlot(s.id, "available")}>Unblock</button> <button className="ag-btn ag-btn--danger ag-btn--sm" onClick={() => delSlot(s.id)}>Delete</button> </>}
-                    </td>
-                  </tr>
-                ))}</tbody>
-              </table>
+      <div className="ag-card">
+        <div className="ag-card-head">
+          <div><h3 className="ag-card-title">Working hours & availability</h3><p className="ag-card-sub">Configure when visitors can book meetings. Saving regenerates open slots.</p></div>
+          <span className="ag-pill info"><Icon name="clock" size={11} />Scheduler</span>
+        </div>
+        <div className="ag-card-body">
+          <div className="ag-form-grid three">
+            <label className="ag-field"><span>Timezone</span><input className="mono" data-k="booking_tz" value={config.booking_tz} placeholder="Asia/Tehran" onChange={(e) => setConfig({...config, booking_tz: e.target.value})} /></label>
+            <label className="ag-field"><span>Duration (minutes)</span><input className="mono" data-k="booking_duration_min" type="number" min="15" step="15" value={config.booking_duration_min} onChange={(e) => setConfig({...config, booking_duration_min: e.target.value})} /></label>
+            <label className="ag-field"><span>Max days ahead</span><input className="mono" data-k="booking_max_days_ahead" type="number" min="1" max="365" value={config.booking_max_days_ahead} onChange={(e) => setConfig({...config, booking_max_days_ahead: e.target.value})} /></label>
+            <label className="ag-field"><span>Working days</span><input className="mono" data-k="booking_weekdays" value={config.booking_weekdays} placeholder="1,2,3,4,5" onChange={(e) => setConfig({...config, booking_weekdays: e.target.value})} /><span className="ag-field-hint">0=Sun … 6=Sat, comma separated</span></label>
+            <label className="ag-field"><span>Time ranges</span><input className="mono" data-k="booking_ranges" value={config.booking_ranges} placeholder="9-12;13-17" onChange={(e) => setConfig({...config, booking_ranges: e.target.value})} /><span className="ag-field-hint">Format: HH-HH;HH-HH</span></label>
+            <label className="ag-field"><span>Owner email (calendar invite)</span><input className="mono" data-k="booking_owner_email" value={config.booking_owner_email} placeholder="hello@amatisberry.ir" onChange={(e) => setConfig({...config, booking_owner_email: e.target.value})} /></label>
+          </div>
+          <div style={{ marginTop: 16, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <button className="ag-btn is-primary" id="bk-save-config" onClick={saveConfig} disabled={saving}><Icon name="check" size={15} />{saving ? "Saving…" : "Save & generate slots"}</button>
+            <span className="ag-field-hint">Booked slots are preserved when regenerating.</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="ag-card">
+        <div className="ag-card-head">
+          <div><h3 className="ag-card-title">Time slots</h3><p className="ag-card-sub">Each slot is a bookable window. Block or delete slots you don’t want offered.</p></div>
+          <div className="ag-card-actions">
+            <button type="button" className="ag-btn is-icon" title="Refresh" onClick={load} disabled={loading}><Icon name="refresh" size={15} className={loading ? "ag-spin" : undefined} /></button>
+          </div>
+        </div>
+        <div className="ag-card-body" style={{ paddingBottom: 12 }}>
+          <div className="ag-toolbar">
+            <div className="ag-toolbar-left">
+              {(["all","available","booked","blocked"] as const).map((f) => {
+                const count = f === "all" ? slots.length : f === "available" ? available : f === "booked" ? booked : blocked;
+                const label = f.charAt(0).toUpperCase() + f.slice(1);
+                return <button key={f} type="button" className={`ag-btn sm ${slotFilter === f ? "is-primary" : "ghost"}`} onClick={() => setSlotFilter(f)} style={{ height: 32, padding: "0 12px" }}>{label} ({count})</button>;
+              })}
+            </div>
+            <span className="ag-pill muted">{filteredSlots.length} shown</span>
+          </div>
+        </div>
+        <div className="ag-card-body" style={{ paddingTop: 4 }}>
+          {loading ? <div className="ag-empty">Loading slots…</div>
+            : filteredSlots.length === 0 ? <div className="ag-empty">{slots.length === 0 ? "No slots generated yet — save the config to create them." : "No slots match this filter."}</div>
+            : (
+              <div className="ag-slot-grid">
+                {filteredSlots.map((s) => (
+                  <div key={s.id} className={`ag-slot-card ${s.status === "booked" ? "is-booked" : s.status === "blocked" ? "is-blocked" : ""}`}>
+                    <div className="ag-slot-top">
+                      <div>
+                        <div className="ag-slot-date">{s.date}</div>
+                        <div className="ag-slot-time">{s.time}</div>
+                      </div>
+                      <span className={`ag-badge ${s.status === "booked" ? "blue" : s.status === "blocked" ? "gray" : "green"}`}>{s.status}</span>
+                    </div>
+                    <div className="ag-slot-who">{s.bookedName ? <>{s.bookedName} <span style={{ color: "var(--muted)" }}>· {s.bookedEmail}</span></> : s.status === "booked" ? <span style={{ color: "var(--muted)" }}>Booked (unlinked)</span> : <span style={{ color: "var(--muted)" }}>No booking</span>}</div>
+                    <div className="ag-slot-actions">
+                      {s.status === "booked" ? (
+                        !(s.bookedName || s.bookedEmail) && <button className="ag-btn sm ghost" onClick={() => updateSlot(s.id, "available")}>Unblock</button>
+                      ) : s.status === "available" ? (
+                        <>
+                          <button className="ag-btn sm ghost" onClick={() => updateSlot(s.id, "blocked")}>Block</button>
+                          <button className="ag-btn sm danger" onClick={() => delSlot(s.id)}>Delete</button>
+                        </>
+                      ) : (
+                        <>
+                          <button className="ag-btn sm ghost" onClick={() => updateSlot(s.id, "available")}>Unblock</button>
+                          <button className="ag-btn sm danger" onClick={() => delSlot(s.id)}>Delete</button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+        </div>
+      </div>
+
+      <div className="ag-card">
+        <div className="ag-card-head">
+          <div><h3 className="ag-card-title">Confirmed bookings</h3><p className="ag-card-sub">People who booked a meeting through the site.</p></div>
+          <span className="ag-pill muted">{bookings.length} total</span>
+        </div>
+        <div className="ag-card-body">
+          {loading ? <div className="ag-empty">Loading…</div> : bookings.length === 0 ? <div className="ag-empty">No bookings yet.</div> : (
+            <div className="ag-list">
+              {bookings.map((b) => (
+                <div key={b.id} className="ag-item-card">
+                  <div className="ag-item-top">
+                    <div>
+                      <h4 className="ag-item-title">{b.name}</h4>
+                      <div className="ag-item-sub"><a href={`mailto:${b.email}`}>{b.email}</a></div>
+                    </div>
+                    <div className="ag-item-meta">{new Date(b.createdAt).toLocaleString()}</div>
+                  </div>
+                  <div className="ag-item-body" style={{ whiteSpace: "normal" }}>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      <span className="ag-pill info" style={{ textTransform: "none", letterSpacing: 0 }}>Meet link</span>
+                      <a href={b.meetLink} target="_blank" rel="noreferrer" style={{ color: "var(--ag-blue)", wordBreak: "break-all" }}>{b.meetLink}</a>
+                    </div>
+                    {b.notes && <div style={{ marginTop: 10, color: "var(--text-2)" }}><strong style={{ color: "var(--muted)", fontSize: 11, textTransform: "uppercase", letterSpacing: ".06em" }}>Notes</strong><div style={{ marginTop: 4 }}>{b.notes}</div></div>}
+                  </div>
+                  <div className="ag-item-actions">
+                    <a className="ag-btn sm" href={`mailto:${b.email}?subject=${encodeURIComponent("Your meeting with AmatisBerry")}`}><Icon name="send" size={13} />Email</a>
+                    <a className="ag-btn sm ghost" href={b.meetLink} target="_blank" rel="noreferrer"><Icon name="globe" size={13} />Open link</a>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
-        </div>
-
-        <div className="ag-divider"></div>
-        <h3 className="ag-section-label">Confirmed bookings</h3>
-        <p className="ag-section-sub">Upcoming and past confirmed meetings.</p>
-        <div id="bk-list" className="ag-bookings-list">
-          {bookings.length === 0 ? <p className="ag-empty-state">No bookings yet.</p> : bookings.map((b) => (
-            <div key={b.id} className="ag-booking-item">
-              <div className="ag-booking-topline">
-                <span><span className="ag-booking-name">{b.name}</span> &nbsp; <a className="ag-booking-mail" href={`mailto:${b.email}`}>{b.email}</a></span>
-                <span className="ag-booking-date">{new Date(b.createdAt).toLocaleString()}</span>
-              </div>
-              <div className="ag-booking-subject">{b.meetLink}</div>
-              {b.notes && <div className="ag-booking-body-text">{b.notes}</div>}
-            </div>
-          ))}
         </div>
       </div>
     </div>
@@ -1222,35 +1388,89 @@ function EmailTab() {
     finally { setSending(false); }
   };
 
-  return (
-    <div className="card">
-      <h2>✉️ Email settings</h2>
-      <div className="sub">Resend (API key) is used first, SMTP as fallback, for contact-form notifications and emails/replies. The From address must be a verified sender in Resend (onboarding@resend.dev works only for the account-owner email).</div>
-      <div className="row row-3" id="email-fields">
-        {EMAIL_KEYS.map((f) => {
-          const val = f.secret ? "" : emailSettings[f.key] || "";
-          return <label key={f.key} className="block"><span>{f.label}</span><input className="mono" type={f.secret ? "password" : "text"} value={val} onChange={(e) => setEmailSettings({...emailSettings, [f.key]: e.target.value})} placeholder={f.ph} /></label>;
-        })}
-        <label className="block check" style={{ gridColumn: "1/-1", marginTop: 12 }}><input type="checkbox" checked={smtpSecure} onChange={(e) => setSmtpSecure(e.target.checked)} /> SSL/TLS connection (usually port 465)</label>
-      </div>
-      <button className="btn" id="save-email" onClick={handleSave} disabled={saving} style={{ marginTop: 16 }}>{saving ? "Saving…" : "Save email settings"}</button>
-      <button className="btn ghost" id="btn-test" onClick={handleTest} disabled={testSending} style={{ marginTop: 16 }}>{testSending ? "Sending…" : "Send test email"}</button>
+  const provider = (emailSettings.resend_api_key && emailSettings.resend_api_key !== MASKED) ? "Resend" : (emailSettings.smtp_host ? "SMTP" : "Not configured");
+  const fromValue = composeFromIsCustom ? "custom" : composeFrom;
 
-      <div className="divider"></div>
-      <h2>✉️ Send an email / reply to a user</h2>
-      <div className="sub">Compose and send to any address (e.g. replying to a contact message).</div>
-      <div className="row"><label className="block"><span>To</span><input className="mono" placeholder="user@example.com" value={composeTo} onChange={(e) => setComposeTo(e.target.value)} /></label><label className="block"><span>Subject</span><input placeholder="Hello" value={composeSubject} onChange={(e) => setComposeSubject(e.target.value)} /></label></div>
-      <div className="row" style={{ marginTop: 14 }}>
-        <label className="block"><span>From</span><select value={composeFromIsCustom ? "custom" : composeFrom} onChange={(e) => { if (e.target.value === "custom") { setComposeFromIsCustom(true); } else { setComposeFromIsCustom(false); setComposeFrom(e.target.value); } }}>
-          <option value="info@amatisberry.ir">info@amatisberry.ir</option>
-          <option value="admin@amatisberry.ir">admin@amatisberry.ir</option>
-          <option value="noreply@amatisberry.ir">noreply@amatisberry.ir</option>
-          <option value="custom">Custom…</option>
-        </select></label>
-        <label className="block" style={{ display: composeFromIsCustom ? "" : "none" }}><span>Custom from address</span><input className="mono" placeholder="sender@amatisberry.ir" value={composeFromCustom} onChange={(e) => setComposeFromCustom(e.target.value)} /></label>
+  return (
+    <div className="ag-page">
+      <div className="ag-stat-row three">
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon blue"><Icon name="send" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Provider</div><div className="ag-mini-stat-value" style={{ fontSize: 20 }}>{provider}</div><div className="ag-mini-stat-meta">Resend preferred, SMTP fallback</div></div>
+        </div>
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon green"><Icon name="check" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">From address</div><div className="ag-mini-stat-value" style={{ fontSize: 16, wordBreak: "break-word" }}>{emailSettings.mail_from || "—"}</div><div className="ag-mini-stat-meta">Must be verified in Resend</div></div>
+        </div>
+        <div className="ag-mini-stat">
+          <div className="ag-mini-stat-icon amber"><Icon name="clock" size={18} /></div>
+          <div className="ag-mini-stat-body"><div className="ag-mini-stat-label">Security</div><div className="ag-mini-stat-value" style={{ fontSize: 18 }}>{smtpSecure ? "SSL/TLS" : "STARTTLS / Auto"}</div><div className="ag-mini-stat-meta">SMTP transport mode</div></div>
+        </div>
       </div>
-      <label className="block" style={{ marginTop: 14 }}><span>Message</span><textarea rows={6} value={composeBody} onChange={(e) => setComposeBody(e.target.value)} /></label>
-      <button className="btn" onClick={handleSend} disabled={sending} style={{ marginTop: 16 }}>{sending ? "Sending…" : "Send email"}</button>
+
+      <div className="ag-card">
+        <div className="ag-card-head">
+          <div><h3 className="ag-card-title">Delivery settings</h3><p className="ag-card-sub">Configure Resend or SMTP for contact notifications and manual replies.</p></div>
+          <span className={`ag-pill ${provider === "Not configured" ? "warn" : "ok"}`}>{provider === "Not configured" ? "Action needed" : "Configured"}</span>
+        </div>
+        <div className="ag-card-body">
+          <div className="ag-form-grid three" id="email-fields">
+            {EMAIL_KEYS.map((f) => {
+              const val = f.secret ? (emailSettings[f.key] === MASKED ? "" : (emailSettings[f.key] || "")) : (emailSettings[f.key] || "");
+              return (
+                <label key={f.key} className="ag-field">
+                  <span>{f.label}</span>
+                  <input className="mono" type={f.secret ? "password" : "text"} value={val} onChange={(e) => setEmailSettings({ ...emailSettings, [f.key]: e.target.value })} placeholder={f.secret && emailSettings[f.key] === MASKED ? "•••••••• (saved)" : f.ph} />
+                </label>
+              );
+            })}
+          </div>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 10, marginTop: 16, fontSize: 13, color: "var(--text-2)", cursor: "pointer" }}>
+            <input type="checkbox" checked={smtpSecure} onChange={(e) => setSmtpSecure(e.target.checked)} />
+            <span>Use SSL/TLS connection (usually port 465)</span>
+          </label>
+          <div className="ag-note" style={{ marginTop: 16 }}>
+            Resend (API key) is used first, SMTP as fallback. The From address must be a verified sender in Resend. <code style={{ fontFamily: "ui-monospace, monospace" }}>onboarding@resend.dev</code> works only for the account-owner email.
+          </div>
+          <div style={{ marginTop: 16, display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button className="ag-btn is-primary" id="save-email" onClick={handleSave} disabled={saving}><Icon name="check" size={15} />{saving ? "Saving…" : "Save email settings"}</button>
+            <button className="ag-btn" id="btn-test" onClick={handleTest} disabled={testSending}><Icon name="send" size={15} />{testSending ? "Sending…" : "Send test email"}</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="ag-card">
+        <div className="ag-card-head">
+          <div><h3 className="ag-card-title">Compose message</h3><p className="ag-card-sub">Send a manual email or reply to a contact message.</p></div>
+          <span className="ag-pill muted"><Icon name="edit" size={11} />Manual send</span>
+        </div>
+        <div className="ag-card-body">
+          <div className="ag-form-grid">
+            <label className="ag-field"><span>To</span><input className="mono" placeholder="user@example.com" value={composeTo} onChange={(e) => setComposeTo(e.target.value)} /></label>
+            <label className="ag-field"><span>Subject</span><input placeholder="Hello" value={composeSubject} onChange={(e) => setComposeSubject(e.target.value)} /></label>
+            <label className="ag-field">
+              <span>From</span>
+              <select value={fromValue} onChange={(e) => { if (e.target.value === "custom") { setComposeFromIsCustom(true); } else { setComposeFromIsCustom(false); setComposeFrom(e.target.value); } }}>
+                <option value="info@amatisberry.ir">info@amatisberry.ir</option>
+                <option value="admin@amatisberry.ir">admin@amatisberry.ir</option>
+                <option value="noreply@amatisberry.ir">noreply@amatisberry.ir</option>
+                <option value="custom">Custom…</option>
+              </select>
+            </label>
+            {composeFromIsCustom ? (
+              <label className="ag-field"><span>Custom from address</span><input className="mono" placeholder="sender@amatisberry.ir" value={composeFromCustom} onChange={(e) => setComposeFromCustom(e.target.value)} /></label>
+            ) : <div />}
+          </div>
+          <label className="ag-field" style={{ marginTop: 14 }}>
+            <span>Message</span>
+            <textarea rows={8} value={composeBody} onChange={(e) => setComposeBody(e.target.value)} placeholder="Write your message…" />
+          </label>
+          <div style={{ marginTop: 16, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <button className="ag-btn is-primary" onClick={handleSend} disabled={sending}><Icon name="send" size={15} />{sending ? "Sending…" : "Send email"}</button>
+            <span className="ag-field-hint">Sends immediately using the configured provider.</span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1283,17 +1503,32 @@ function ToastProvider({ children }: { children: React.ReactNode }) {
 
 /* ---------- Sidebar ---------- */
 
-function Sidebar({ activeSection, onNavigate, online }: { activeSection: string; onNavigate: (id: string) => void; online: number }) {
+function Sidebar({
+  mainTab, onMainTab, activeSection, onNavigate, online,
+}: {
+  mainTab: string; onMainTab: (id: "analytics" | "content" | "messages" | "bookings" | "email") => void;
+  activeSection: string; onNavigate: (id: string) => void; online: number;
+}) {
   return (
     <aside className="ag-sidebar">
-      <div className="ag-brand"><span className="ag-brand-badge">AB</span><span className="ag-brand-text"><strong>AmatisBerry</strong><span>Analytics</span></span></div>
-      <nav className="ag-nav" aria-label="Report sections">
-        <div className="ag-nav-label">Report</div>
-        {NAV_ITEMS.map((item) => (
-          <a key={item.id} href="#" className={`ag-nav-link ${activeSection === item.id ? "is-active" : ""}`} onClick={(e) => { e.preventDefault(); onNavigate(item.id); }}>
+      <div className="ag-brand"><span className="ag-brand-badge">AB</span><span className="ag-brand-text"><strong>AmatisBerry</strong><span>Admin panel</span></span></div>
+      <nav className="ag-nav" aria-label="Main sections">
+        <div className="ag-nav-label">Workspace</div>
+        {MAIN_TABS.map((item) => (
+          <a key={item.id} href="#" className={`ag-nav-link ${mainTab === item.id ? "is-active" : ""}`} onClick={(e) => { e.preventDefault(); onMainTab(item.id as any); }}>
             <Icon name={item.icon} size={16} />{item.label}
           </a>
         ))}
+        {mainTab === "analytics" && (
+          <>
+            <div className="ag-nav-label" style={{ marginTop: 14 }}>Report</div>
+            {NAV_ITEMS.map((item) => (
+              <a key={item.id} href="#" className={`ag-nav-link ${activeSection === item.id ? "is-active" : ""}`} onClick={(e) => { e.preventDefault(); onNavigate(item.id); }}>
+                <Icon name={item.icon} size={16} />{item.label}
+              </a>
+            ))}
+          </>
+        )}
       </nav>
       <div className="ag-sidebar-footer">
         <div className="ag-sidebar-meta"><span>Data source</span><span>Self-hosted</span></div>
@@ -1363,60 +1598,65 @@ export default function AdminPage() {
   const rangeLabel = rangeKey === "custom" ? `${customStart} → ${customEnd}` : RANGE_LABELS[rangeKey];
   const handleExport = () => { if (data) downloadCsv(data); };
 
-  const renderMainTab = () => {
-    switch (mainTab) {
-      case "analytics":
-        return (
-          <div className="ag-shell">
-            <Sidebar activeSection={analyticsSection} onNavigate={setAnalyticsSection} online={data?.meta.live_visitors ?? 0} />
-            <div className="ag-main">
-              <header className="ag-topbar">
-                <div className="ag-topbar-inner">
-                  <div className="ag-crumbs"><span>Admin</span><span className="sep">/</span><strong>Analytics</strong></div>
-                  <div className="ag-topbar-actions">
+
+  const tabTitle: Record<string, string> = { analytics: "Analytics", content: "Page content", messages: "Messages", bookings: "Bookings", email: "Email" };
+  const tabSub: Record<string, string> = {
+    analytics: "Performance, acquisition and audience behaviour.",
+    content: "Edit the contact details and page copy shown on the public site.",
+    messages: "Contact-form submissions from visitors.",
+    bookings: "Working hours, time slots and confirmed meetings.",
+    email: "Email delivery settings and manual messages.",
+  };
+
+  return (
+    <ToastProvider>
+      <div className="ag-shell" style={{ minHeight: "100vh" }}>
+        <Sidebar mainTab={mainTab} onMainTab={setMainTab} activeSection={analyticsSection} onNavigate={setAnalyticsSection} online={data?.meta.live_visitors ?? 0} />
+        <div className="ag-main">
+          <header className="ag-topbar">
+            <div className="ag-topbar-inner">
+              <div className="ag-crumbs"><span>Admin</span><span className="sep">/</span><strong>{tabTitle[mainTab]}</strong></div>
+              <div className="ag-topbar-actions">
+                {mainTab === "analytics" && (
+                  <>
                     <div className="ag-range" role="group" aria-label="Date range">{RANGE_OPTIONS.map((o) => (<button key={o.key} type="button" className={`ag-range-btn ${rangeKey === o.key ? "is-active" : ""}`} onClick={() => setRangeKey(o.key)}>{o.label}</button>))}</div>
                     {rangeKey === "custom" && <div className="ag-custom-range"><input type="date" className="ag-date-input" value={customStart} max={customEnd} onChange={(e) => setCustomStart(e.target.value)} aria-label="Start date" /><span style={{ color: "var(--muted)", fontSize: 11 }}>to</span><input type="date" className="ag-date-input" value={customEnd} min={customStart} max={toInputDate(new Date())} onChange={(e) => setCustomEnd(e.target.value)} aria-label="End date" /></div>}
                     <button type="button" className="ag-btn is-icon" title={live ? "Pause auto-refresh" : "Resume auto-refresh"} onClick={() => setLive((v) => !v)} style={live ? { color: "var(--primary)", borderColor: "var(--line-strong)" } : undefined}><Icon name="zap" size={15} /></button>
                     <button type="button" className="ag-btn is-icon" title="Refresh data" onClick={() => loadAnalytics({ spinner: true })} disabled={refreshing}><Icon name="refresh" size={15} className={refreshing ? "ag-spin" : undefined} /></button>
                     <button type="button" className="ag-btn" onClick={handleExport} disabled={!data}><Icon name="download" size={15} />Export CSV</button>
                     <button type="button" className="ag-btn is-icon" title="Print report" onClick={() => window.print()}><Icon name="printer" size={15} /></button>
-                  </div>
-                </div>
-              </header>
-              <main className="ag-content">
-                <div className="ag-page-head"><div><span className="ag-eyebrow">AmatisBerry · Insights</span><h1 className="ag-page-title">Analytics Report</h1><p className="ag-page-sub">Performance, acquisition and audience behaviour for <strong>{rangeLabel.toLowerCase()}</strong>, benchmarked against the previous period.</p></div><div className="ag-page-meta"><span className="ag-online"><span className="ag-pulse" />Live · {full(data?.meta.live_visitors ?? 0)} online</span><span className="dot-sep" /><span>{lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "Connecting…"}</span>{data?.meta.sampled && <> <span className="dot-sep" /><span title="Only the most recent 50,000 events were analysed">Sampled dataset</span></>}</div></div>
+                  </>
+                )}
+                {mainTab === "messages" && <button type="button" className="ag-btn is-icon" title="Refresh" onClick={() => window.location.reload()}><Icon name="refresh" size={15} /></button>}
+                {mainTab === "bookings" && <button type="button" className="ag-btn is-icon" title="Refresh" onClick={() => window.location.reload()}><Icon name="refresh" size={15} /></button>}
+                {mainTab === "content" && <span className="ag-live-pill"><span className="ag-pulse" />Live content</span>}
+                {mainTab === "email" && <span className="ag-live-pill"><span className="ag-pulse" />Delivery</span>}
+              </div>
+            </div>
+          </header>
+          <main className="ag-content">
+            <div className="ag-page-head">
+              <div>
+                <span className="ag-eyebrow">AmatisBerry · Admin</span>
+                <h1 className="ag-page-title">{tabTitle[mainTab]}</h1>
+                <p className="ag-page-sub">{tabSub[mainTab]}</p>
+              </div>
+              <div className="ag-page-meta">
+                <span className="ag-online"><span className="ag-pulse" />Live · {full(data?.meta.live_visitors ?? 0)} online</span>
+              </div>
+            </div>
+            {mainTab === "analytics" ? (
+              <>
                 {error && <div className="ag-error-banner" role="alert"><span>{error}</span><button type="button" onClick={() => loadAnalytics({ spinner: true })}>Retry</button></div>}
                 {initialLoading && !data ? <DashboardSkeleton /> : !data ? <div className="ag-card"><EmptyState title="Analytics unavailable" text="The report could not be loaded. Check the analytics API and try again." /></div> : <ReportView report={data} rangeLabel={rangeLabel} />}
                 <footer className="ag-footer"><span>Self-hosted analytics · {data ? full(data.kpis.pageviews) : 0} pageviews · {data ? full(data.kpis.unique_visitors) : 0} visitors</span><span className="ag-live-pill"><span className="ag-pulse" />{live ? "Auto-refresh every 30s" : "Auto-refresh paused"}</span></footer>
-              </main>
-            </div>
-          </div>
-        );
-      case "content":
-        return <ContentTab />;
-      case "messages":
-        return <MessagesTab />;
-      case "bookings":
-        return <BookingsTab />;
-      case "email":
-        return <EmailTab />;
-    }
-  };
-
-  return (
-    <ToastProvider>
-      <div style={{ minHeight: "100vh", background: "var(--bg)", color: "var(--text)" }}>
-        <div style={{ position: "sticky", top: 0, zIndex: 40, background: "var(--surface)", borderBottom: "1px solid var(--line)", padding: "12px 20px" }}>
-          <div style={{ maxWidth: "1560px", margin: "0 auto", display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {MAIN_TABS.map((tab) => (
-              <button key={tab.id} type="button" className={`btn ${mainTab === tab.id ? "is-primary" : "ghost"}`} onClick={() => setMainTab(tab.id as typeof mainTab)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <Icon name={tab.icon} size={14} />{tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div style={{ maxWidth: "1560px", margin: "0 auto", padding: "24px 20px 60px" }}>
-          {renderMainTab()}
+              </>
+            ) : mainTab === "content" ? <ContentTab />
+              : mainTab === "messages" ? <MessagesTab />
+              : mainTab === "bookings" ? <BookingsTab />
+              : mainTab === "email" ? <EmailTab />
+              : null}
+          </main>
         </div>
       </div>
     </ToastProvider>
