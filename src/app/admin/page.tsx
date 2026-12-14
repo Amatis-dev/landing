@@ -970,25 +970,32 @@ function ContentTab() {
   };
 
   return (
-    <div className="card">
-      <h2>Contact &amp; page content</h2>
-      <div className="sub">These values are shown on the "Connect With Us" page. Locale-specific fields update when visitors switch language.</div>
-      <div id="content-fields">
-        {CONTENT_FIELDS.map((f) => (
-          <div key={f.key}>
-            <div className="section-label">{f.label}</div>
-            {!f.locales ? (
-              <div className="row"><label className="block"><span>{f.label}</span><input data-k={f.key} value={settings[f.key] || ""} placeholder={f.placeholder} /></label></div>
-            ) : (
-              <div className="row row-4">{LOCALES.map((lc) => {
-                const k = `${f.key}_${lc.code}`;
-                return <label key={k} className="block"><span>{lc.code.toUpperCase()} · {lc.label}</span><input data-k={k} value={settings[k] || ""} placeholder={f.placeholder} dir={lc.code === "fa" || lc.code === "ar" ? "rtl" : undefined} /></label>;
-              })}</div>
-            )}
-          </div>
-        ))}
+    <div className="ag-card ag-card--content">
+      <div className="ag-card-header">
+        <div className="ag-card-header-title">Contact &amp; page content</div>
+        <p className="ag-card-header-sub">These values are shown on the "Connect With Us" page. Locale-specific fields update when visitors switch language.</p>
       </div>
-      <button className="btn" id="save-content" onClick={handleSave} disabled={saving} style={{ marginTop: 18 }}>{saving ? "Saving…" : saved ? "Saved!" : "Save changes"}</button>
+      <div className="ag-card-body">
+        <div id="content-fields">
+          {CONTENT_FIELDS.map((f) => (
+            <div key={f.key} className="ag-field-group">
+              <div className="ag-field-label">{f.label}</div>
+              {!f.locales ? (
+                <div className="ag-field-row"><label className="ag-field-label-block"><span>{f.label}</span><input data-k={f.key} value={settings[f.key] || ""} placeholder={f.placeholder} /></label></div>
+              ) : (
+                <div className="ag-field-row ag-field-row--locales">{LOCALES.map((lc) => {
+                  const k = `${f.key}_${lc.code}`;
+                  return <label key={k} className="ag-field-label-block"><span>{lc.code.toUpperCase()} · {lc.label}</span><input data-k={k} value={settings[k] || ""} placeholder={f.placeholder} dir={lc.code === "fa" || lc.code === "ar" ? "rtl" : undefined} /></label>;
+                })}</div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="ag-card-actions">
+        <button className="ag-btn ag-btn--primary" id="save-content" onClick={handleSave} disabled={saving} style={{ marginTop: 12 }}>{saving ? "Saving…" : saved ? "Saved!" : "Save changes"}</button>
+        {saved && <p style={{ marginTop: 8, fontSize: 13, color: "var(--success-2)" }} >Changes saved successfully</p>}
+      </div>
     </div>
   );
 }
@@ -1018,22 +1025,31 @@ function MessagesTab() {
   };
 
   return (
-    <div className="card">
-      <h2>📥 Contact messages</h2>
-      <div className="sub">Messages sent from the contact form on the website.</div>
-      {loading ? <p>Loading…</p> : messages.length === 0 ? <p className="empty">No messages yet.</p> : (
-        <div id="msg-list">{messages.map((m) => (
-          <div key={m.id} className={`msg${m.isRead ? "" : " unread"}`} data-id={m.id}>
-            <div className="topline"><span><span className="name">{m.name}</span> &nbsp; <a className="mail" href={`mailto:${m.email}`}>{m.email}</a>{!m.isRead && ' &nbsp; <span class="badge">UNREAD</span>'}</span><span className="date">{new Date(m.createdAt).toLocaleString()}</span></div>
-            {m.subject && <div className="subject">{m.subject}</div>}
-            <div className="body-text">{m.message}</div>
-            <div className="acts">
-              {!m.isRead && <button className="btn sm ghost" onClick={() => markRead(m.id)}>Mark as read</button>}
-              <button className="btn sm danger" onClick={() => del(m.id)}>Delete</button>
-            </div>
+    <div className="ag-card ag-card--messages">
+      <div className="ag-card-header">
+        <div className="ag-card-header-title">📥 Contact messages</div>
+        <p className="ag-card-header-sub">Messages sent from the contact form on the website.</p>
+      </div>
+      <div className="ag-card-body">
+        {loading ? <p>Loading…</p> : messages.length === 0 ? <p className="ag-empty-state">No messages yet.</p> : (
+          <div id="msg-list" className="ag-msg-list">
+            {messages.map((m) => (
+              <div key={m.id} className={`ag-msg-item${m.isRead ? "" : " ag-msg-item--unread"}`} data-id={m.id}>
+                <div className="ag-msg-topline">
+                  <span className="ag-msg-name">{m.name}</span> &nbsp; <a className="ag-msg-mail" href={`mailto:${m.email}`}>{m.email}</a>{!m.isRead && <span className="ag-msg-badge">UNREAD</span>}
+                  <span className="ag-msg-date">{new Date(m.createdAt).toLocaleString()}</span>
+                </div>
+                {m.subject && <div className="ag-msg-subject">{m.subject}</div>}
+                <div className="ag-msg-body">{m.message}</div>
+                <div className="ag-msg-actions">
+                  {!m.isRead && <button className="ag-btn ag-btn--ghost ag-btn--sm" onClick={() => markRead(m.id)}>Mark as read</button>}
+                  <button className="ag-btn ag-btn--danger ag-btn--sm" onClick={() => del(m.id)}>Delete</button>
+                </div>
+              </div>
+            ))}
           </div>
-        ))}</div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -1079,45 +1095,78 @@ function BookingsTab() {
     try { await api("/admin/bookings?id=" + encodeURIComponent(id), { method: "DELETE" }); load(); showToast("Slot deleted.", "ok"); } catch { showToast("Failed", "err"); }
   };
 
-  const statusBadge = (s: BookingSlot) => s.status === "booked" ? <span className="badge">BOOKED</span> : s.status === "blocked" ? <span style={{ background: "#64748b", color: "#fff", fontSize: 10, fontWeight: 900, borderRadius: "999px", padding: "2px 8px" }}>BLOCKED</span> : <span style={{ background: "#34d399", color: "#064e3b", fontSize: 10, fontWeight: 900, borderRadius: "999px", padding: "2px 8px" }}>FREE</span>;
+  function statusBadge(s: BookingSlot) {
+    if (s.status === "booked") return <span className="ag-badge ag-badge--booked">BOOKED</span>;
+    if (s.status === "blocked") return <span className="ag-badge ag-badge--blocked" style={{ background: "#64748b", color: "#fff", fontSize: 10, fontWeight: 900, borderRadius: "999px", padding: "2px 8px" }}>BLOCKED</span>;
+    return <span className="ag-badge ag-badge--free" style={{ background: "#34d399", color: "#064e3b", fontSize: 10, fontWeight: 900, borderRadius: "999px", padding: "2px 8px" }}>FREE</span>;
+  }
 
   return (
-    <div className="card">
-      <h2>📅 Meeting bookings</h2>
-      <div className="sub">Manage booking hours, time slots and confirmed meetings. New available slots are generated automatically from the working-hours config below.</div>
-      {loading ? <p>Loading…</p> : (
-        <>
-          <h3 className="section-label">Working hours config</h3>
-          <div className="row row-3" id="bk-config">
-            <label className="block"><span>Timezone</span><input className="mono" data-k="booking_tz" value={config.booking_tz} placeholder="Asia/Tehran" onChange={(e) => setConfig({...config, booking_tz: e.target.value})} /></label>
-            <label className="block"><span>Duration (minutes)</span><input data-k="booking_duration_min" type="number" min="15" step="15" value={config.booking_duration_min} onChange={(e) => setConfig({...config, booking_duration_min: e.target.value})} /></label>
-            <label className="block"><span>Max days ahead</span><input data-k="booking_max_days_ahead" type="number" min="1" max="365" value={config.booking_max_days_ahead} onChange={(e) => setConfig({...config, booking_max_days_ahead: e.target.value})} /></label>
-            <label className="block"><span>Working days (0=Sun..6=Sat, comma)</span><input className="mono" data-k="booking_weekdays" value={config.booking_weekdays} placeholder="1,2,3,4,5" onChange={(e) => setConfig({...config, booking_weekdays: e.target.value})} /></label>
-            <label className="block"><span>Ranges "HH-HH;HH-HH"</span><input className="mono" data-k="booking_ranges" value={config.booking_ranges} placeholder="9-12;13-17" onChange={(e) => setConfig({...config, booking_ranges: e.target.value})} /></label>
-            <label className="block"><span>Owner email (calendar invite)</span><input className="mono" data-k="booking_owner_email" value={config.booking_owner_email} placeholder="hello@amatisberry.ir" onChange={(e) => setConfig({...config, booking_owner_email: e.target.value})} /></label>
-          </div>
-          <button className="btn" id="bk-save-config" onClick={saveConfig} disabled={saving} style={{ marginTop: 16 }}>{saving ? "Saving…" : "Save &amp; generate slots"}</button>
+    <div className="ag-card ag-card--bookings">
+      <div className="ag-card-header">
+        <div className="ag-card-header-title">📅 Meeting bookings</div>
+        <p className="ag-card-header-sub">Manage booking hours, time slots and confirmed meetings. New available slots are generated automatically from the working-hours config below.</p>
+      </div>
+      <div className="ag-card-body">
+        <h3 className="ag-section-label">Working hours config</h3>
+        <div className="ag-config-grid" id="bk-config">
+          <label className="ag-config-row"><span>Timezone</span><input className="ag-config-input mono" data-k="booking_tz" value={config.booking_tz} placeholder="Asia/Tehran" onChange={(e) => setConfig({...config, booking_tz: e.target.value})} /></label>
+          <label className="ag-config-row"><span>Duration (minutes)</span><input className="ag-config-input mono" data-k="booking_duration_min" type="number" min="15" step="15" value={config.booking_duration_min} onChange={(e) => setConfig({...config, booking_duration_min: e.target.value})} /></label>
+          <label className="ag-config-row"><span>Max days ahead</span><input className="ag-config-input mono" data-k="booking_max_days_ahead" type="number" min="1" max="365" value={config.booking_max_days_ahead} onChange={(e) => setConfig({...config, booking_max_days_ahead: e.target.value})} /></label>
+          <label className="ag-config-row"><span>Working days (0=Sun..6=Sat, comma)</span><input className="ag-config-input mono" data-k="booking_weekdays" value={config.booking_weekdays} placeholder="1,2,3,4,5" onChange={(e) => setConfig({...config, booking_weekdays: e.target.value})} /></label>
+          <label className="ag-config-row"><span>Ranges "HH-HH;HH-HH"</span><input className="ag-config-input mono" data-k="booking_ranges" value={config.booking_ranges} placeholder="9-12;13-17" onChange={(e) => setConfig({...config, booking_ranges: e.target.value})} /></label>
+          <label className="ag-config-row"><span>Owner email (calendar invite)</span><input className="ag-config-input mono" data-k="booking_owner_email" value={config.booking_owner_email} placeholder="hello@amatisberry.ir" onChange={(e) => setConfig({...config, booking_owner_email: e.target.value})} /></label>
+        </div>
+        <button className="ag-btn ag-btn--primary" id="bk-save-config" onClick={saveConfig} disabled={saving} style={{ marginTop: 16 }}>{saving ? "Saving…" : "Save &amp; generate slots"}</button>
 
-          <div className="divider"></div>
-          <h3 className="section-label">Time slots</h3>
-          <div className="sub">Block/unblock or delete individual slots. Booked slots cannot be deleted.</div>
-          <div id="bk-slots">
-            {slots.length === 0 ? <p className="empty">No slots generated yet — save the config to create them.</p> : (
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12.5px" }}>
-                <thead><tr><th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Date</th><th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Time</th><th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Status</th><th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Booked by</th><th style={{ textAlign: "right", padding: 8, color: "var(--muted)" }}>Actions</th></tr></thead>
-                <tbody>{slots.map((s) => (<tr key={s.id} style={{ borderTop: "1px solid var(--line)" }}><td style={{ padding: 8 }}>{s.date}</td><td style={{ padding: 8, fontWeight: 800 }}>{s.time}</td><td style={{ padding: 8 }}>{statusBadge(s)}</td><td style={{ padding: 8, color: "var(--text-2)" }}>{s.bookedName ? `${s.bookedName} · ${s.bookedEmail}` : s.status === "booked" ? <span style={{ color: "var(--muted)" }}>none (unlinked)</span> : "—"}</td><td style={{ padding: 8, textAlign: "right", whiteSpace: "nowrap" }}>
-                  {s.status === "booked" ? s.bookedName || s.bookedEmail ? <span style={{ color: "var(--muted)" }}>—</span> : <button className="btn sm ghost" onClick={() => updateSlot(s.id, "available")}>Unblock</button> : s.status === "available" ? <> <button className="btn sm ghost" onClick={() => updateSlot(s.id, "blocked")}>Block</button> <button className="btn sm danger" onClick={() => delSlot(s.id)}>Delete</button> </> : <> <button className="btn sm ghost" onClick={() => updateSlot(s.id, "available")}>Unblock</button> <button className="btn sm danger" onClick={() => delSlot(s.id)}>Delete</button> </>}
-                </td></tr>))}</tbody></table>
-            )}
-          </div>
+        <div className="ag-divider"></div>
+        <h3 className="ag-section-label">Time slots</h3>
+        <p className="ag-section-sub">Block/unblock or delete individual slots. Booked slots cannot be deleted.</p>
+        <div id="bk-slots" className="ag-slots-list">
+          {slots.length === 0 ? <p className="ag-empty-state">No slots generated yet — save the config to create them.</p> : (
+            <div className="ag-slots-table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Date</th>
+                    <th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Time</th>
+                    <th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Status</th>
+                    <th style={{ textAlign: "left", padding: 8, color: "var(--muted)" }}>Booked by</th>
+                    <th style={{ textAlign: "right", padding: 8, color: "var(--muted)" }}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>{slots.map((s) => (
+                  <tr key={s.id} style={{ borderTop: "1px solid var(--line)" }}>
+                    <td style={{ padding: 8 }}>{s.date}</td>
+                    <td style={{ padding: 8, fontWeight: 800 }}>{s.time}</td>
+                    <td style={{ padding: 8 }}>{statusBadge(s)}</td>
+                    <td style={{ padding: 8, color: "var(--text-2)" }}>{s.bookedName ? `${s.bookedName} · ${s.bookedEmail}` : s.status === "booked" ? <span style={{ color: "var(--muted)" }}>none (unlinked)</span> : "—"}</td>
+                    <td style={{ padding: 8, textAlign: "right", whiteSpace: "nowrap" }}>
+                      {s.status === "booked" ? s.bookedName || s.bookedEmail ? <span style={{ color: "var(--muted)" }}>—</span> : <button className="ag-btn ag-btn--ghost ag-btn--sm" onClick={() => updateSlot(s.id, "available")}>Unblock</button> : s.status === "available" ? <> <button className="ag-btn ag-btn--ghost ag-btn--sm" onClick={() => updateSlot(s.id, "blocked")}>Block</button> <button className="ag-btn ag-btn--danger ag-btn--sm" onClick={() => delSlot(s.id)}>Delete</button> </> : <> <button className="ag-btn ag-btn--ghost ag-btn--sm" onClick={() => updateSlot(s.id, "available")}>Unblock</button> <button className="ag-btn ag-btn--danger ag-btn--sm" onClick={() => delSlot(s.id)}>Delete</button> </>}
+                    </td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </div>
 
-          <div className="divider"></div>
-          <h3 className="section-label">Confirmed bookings</h3>
-          <div id="bk-list">
-            {bookings.length === 0 ? <p className="empty">No bookings yet.</p> : bookings.map((b) => (<div key={b.id} className="msg"><div className="topline"><span><span className="name">{b.name}</span> &nbsp; <a className="mail" href={`mailto:${b.email}`}>{b.email}</a></span><span className="date">{new Date(b.createdAt).toLocaleString()}</span></div><div className="subject">{b.meetLink}</div>{b.notes && <div className="body-text">{b.notes}</div>}</div>))}
-          </div>
-        </>
-      )}
+        <div className="ag-divider"></div>
+        <h3 className="ag-section-label">Confirmed bookings</h3>
+        <p className="ag-section-sub">Upcoming and past confirmed meetings.</p>
+        <div id="bk-list" className="ag-bookings-list">
+          {bookings.length === 0 ? <p className="ag-empty-state">No bookings yet.</p> : bookings.map((b) => (
+            <div key={b.id} className="ag-booking-item">
+              <div className="ag-booking-topline">
+                <span><span className="ag-booking-name">{b.name}</span> &nbsp; <a className="ag-booking-mail" href={`mailto:${b.email}`}>{b.email}</a></span>
+                <span className="ag-booking-date">{new Date(b.createdAt).toLocaleString()}</span>
+              </div>
+              <div className="ag-booking-subject">{b.meetLink}</div>
+              {b.notes && <div className="ag-booking-body-text">{b.notes}</div>}
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
